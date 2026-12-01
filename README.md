@@ -105,6 +105,23 @@ npm run build
 
 See [runtime-validation-report.md](./runtime-validation-report.md) for the actual test run results.
 
+## Jenkins CI
+
+The root [Jenkinsfile](./Jenkinsfile) checks out the repository, installs frontend/backend dependencies, runs Playwright and pytest, enforces the SonarQube quality gate, runs blocking Trivy filesystem/image scans, and builds both existing Dockerfiles. It publishes commit/build-tagged images on the `main` branch and release-tag builds; `main` also updates `latest`. Test reports and backend coverage reports are archived even when a stage fails.
+
+Configure a Linux Jenkins agent with label `taskapp-ci` and Python 3.12, Node.js 20+, Docker CLI connected to an isolated build daemon, Trivy, and the Linux libraries required by Playwright Chromium. The backend PostgreSQL integration test uses Testcontainers, so the agent must have working Docker daemon access. Do not grant the Jenkins controller access to a production Docker socket.
+
+Required Jenkins setup:
+
+- Install Pipeline, Credentials Binding, and SonarQube Scanner plugins.
+- Configure a SonarQube server named `SonarQube` and a SonarScanner installation named `SonarScanner`. Store the SonarQube token in Jenkins credentials and configure the SonarQube webhook to `${JENKINS_URL}/sonarqube-webhook/`. Branch analysis requires a SonarQube edition that supports it.
+- Add a Jenkins **Username with password** credential with ID `dockerhub-task-management`; use a Docker Hub access token as the password and grant it push access to the `task-management-backend` and `task-management-frontend` repositories. The username determines the Docker Hub namespace.
+- Use a Multibranch Pipeline so publishing is limited to `main` and release-tag builds. Docker images are tagged with the commit SHA and Jenkins build number; only `main` also publishes `latest`.
+
+The pipeline does not deploy to Kubernetes. No Kubernetes manifests are present in this repository; the published backend/frontend image names can be referenced by the cluster's deployment configuration.
+
+Local validation: Groovy syntax compilation passed; pytest passed 10 tests at 93.52% coverage; Playwright passed 4 tests; and both Docker images built. Trivy 0.59.1 correctly blocked the built images on current HIGH/CRITICAL findings, including a CRITICAL finding in `python-jose` 3.5.0, so no Docker Hub push was attempted. Update affected dependencies/base images and rerun before publishing. SonarQube analysis and the actual Docker Hub push require the external Jenkins configuration above and were not run here. A full local filesystem scan also found a HIGH misconfiguration in the existing, currently untracked `jenkins/Dockerfile`; it will be included in the Jenkins scan only if that file is added to source control.
+
 ## API overview
 
 | Method | Endpoint | Purpose |
