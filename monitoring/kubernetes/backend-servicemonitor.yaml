@@ -1,0 +1,24 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: task-management-api
+  namespace: monitoring
+  labels:
+    release: task-monitoring
+spec:
+  namespaceSelector:
+    matchNames:
+      - task-management
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: task-management
+      app.kubernetes.io/component: backend
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
+      scrapeTimeout: 5s
+      relabelings:
+        - action: replace
+          targetLabel: job
+          replacement: task-management-api

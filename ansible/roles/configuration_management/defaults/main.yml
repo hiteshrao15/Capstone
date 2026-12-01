@@ -1,0 +1,5 @@
+---
+docker_engine_managed: false
+docker_daemon_config:
+  live-restore: true
+  log-driver: local

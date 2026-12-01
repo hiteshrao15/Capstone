@@ -1,0 +1,6 @@
+---
+- name: Prepare Ubuntu WSL2 or Linux host for Kubernetes tools
+  hosts: wsl2
+  become: true
+  roles:
+    - kubernetes_environment

@@ -1,0 +1,12 @@
+---
+kubernetes_context: minikube
+kubernetes_namespace: task-management
+kubernetes_overlay: blue
+kubernetes_rollout_timeout: 240s
+minikube_profile: minikube
+minikube_load_images: true
+application_images:
+  - capstone-backend:latest
+  - capstone-frontend:latest
+application_database_name: taskmanagement
+application_database_user: taskapp

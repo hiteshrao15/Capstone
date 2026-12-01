@@ -1,0 +1,7 @@
+---
+- name: Install Docker Engine on explicitly selected Ubuntu hosts
+  hosts: docker_hosts
+  become: true
+  roles:
+    - docker_installation
+    - configuration_management

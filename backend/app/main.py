@@ -45,12 +45,16 @@ app.add_middleware(
 @app.middleware("http")
 async def record_metrics(request: Request, call_next):
     started_at = perf_counter()
-    response = await call_next(request)
-    route = request.scope.get("route")
-    path = route.path if route else request.url.path
-    REQUEST_COUNT.labels(request.method, path, str(response.status_code)).inc()
-    REQUEST_LATENCY.labels(request.method, path).observe(perf_counter() - started_at)
-    return response
+    status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
+    try:
+        response = await call_next(request)
+        status_code = response.status_code
+        return response
+    finally:
+        route = request.scope.get("route")
+        path = route.path if route else "unmatched"
+        REQUEST_COUNT.labels(request.method, path, str(status_code)).inc()
+        REQUEST_LATENCY.labels(request.method, path).observe(perf_counter() - started_at)
 
 
 @app.get("/health", tags=["operations"])

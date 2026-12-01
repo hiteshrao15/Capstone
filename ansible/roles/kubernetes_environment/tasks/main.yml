@@ -1,0 +1,68 @@
+---
+- name: Require Ubuntu on a supported architecture
+  ansible.builtin.assert:
+    that:
+      - ansible_distribution == "Ubuntu"
+      - ansible_architecture in kubernetes_architectures
+    fail_msg: This Kubernetes preparation role supports Ubuntu on x86_64 and aarch64.
+
+- name: Install Kubernetes and Minikube prerequisites
+  ansible.builtin.apt:
+    name: "{{ kubernetes_prerequisite_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Read the pinned kubectl checksum
+  ansible.builtin.set_fact:
+    kubectl_sha256: >-
+      {{ lookup(
+        'ansible.builtin.url',
+        'https://dl.k8s.io/release/' ~ kubernetes_cli_version ~
+        '/bin/linux/' ~ kubernetes_architectures[ansible_architecture] ~
+        '/kubectl.sha256'
+      ) | trim | regex_search('^[0-9a-fA-F]{64}') }}
+
+- name: Install the pinned kubectl binary with checksum verification
+  ansible.builtin.get_url:
+    url: "https://dl.k8s.io/release/{{ kubernetes_cli_version }}/bin/linux/{{ kubernetes_architectures[ansible_architecture] }}/kubectl"
+    dest: "{{ kubernetes_cli_directory }}/kubectl"
+    owner: root
+    group: root
+    mode: "0755"
+    checksum: "sha256:{{ kubectl_sha256 }}"
+
+- name: Read the pinned Minikube checksum
+  ansible.builtin.set_fact:
+    minikube_sha256: >-
+      {{ lookup(
+        'ansible.builtin.url',
+        'https://storage.googleapis.com/minikube/releases/' ~
+        minikube_version ~ '/minikube-linux-' ~
+        kubernetes_architectures[ansible_architecture] ~ '.sha256'
+      ) | trim | regex_search('^[0-9a-fA-F]{64}') }}
+
+- name: Install the pinned Minikube binary with checksum verification
+  ansible.builtin.get_url:
+    url: "https://storage.googleapis.com/minikube/releases/{{ minikube_version }}/minikube-linux-{{ kubernetes_architectures[ansible_architecture] }}"
+    dest: "{{ kubernetes_cli_directory }}/minikube"
+    owner: root
+    group: root
+    mode: "0755"
+    checksum: "sha256:{{ minikube_sha256 }}"
+
+- name: Verify kubectl is available
+  ansible.builtin.command:
+    argv:
+      - "{{ kubernetes_cli_directory }}/kubectl"
+      - version
+      - --client
+      - --output=yaml
+  changed_when: false
+
+- name: Verify Minikube is available
+  ansible.builtin.command:
+    argv:
+      - "{{ kubernetes_cli_directory }}/minikube"
+      - version
+  changed_when: false

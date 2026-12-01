@@ -105,6 +105,22 @@ npm run build
 
 See [runtime-validation-report.md](./runtime-validation-report.md) for the actual test run results.
 
+## Kubernetes deployment
+
+Kustomize manifests for PostgreSQL, the API, frontend, Ingress, persistent storage, and blue/green traffic switching are in [kubernetes/](./kubernetes/). Minikube, Windows access, secret creation, rollout, and rollback commands are documented in [kubernetes/README.md](./kubernetes/README.md). The secret helper prompts securely and creates the Kubernetes Secret without writing credentials into the repository.
+
+## Ansible automation
+
+Reusable Ansible roles and playbooks for Docker Engine installation, Kubernetes tool preparation, application deployment, and Docker daemon configuration are in [ansible/](./ansible/). Run them inside Ubuntu WSL2; syntax checks, execution commands, Vault-based secret setup, and Docker Desktop/Minikube limitations are documented in [ansible/README.md](./ansible/README.md).
+
+## Terraform infrastructure
+
+The local Docker-provider demonstration creates a dedicated bridge network and persistent PostgreSQL volume without requiring a cloud account. See [terraform/README.md](./terraform/README.md) for prerequisites, lifecycle commands, outputs, and cleanup.
+
+## Monitoring
+
+Prometheus/Grafana configuration, a provisioned Task Management dashboard, alert rules, Docker Compose verification, and Kubernetes Helm deployment instructions are in [monitoring/README.md](./monitoring/README.md). The API exports request counts, response codes, and latency at `/metrics`.
+
 ## Jenkins CI
 
 The root [Jenkinsfile](./Jenkinsfile) checks out the repository, installs frontend/backend dependencies, runs Playwright and pytest, enforces the SonarQube quality gate, runs blocking Trivy filesystem/image scans, and builds both existing Dockerfiles. It publishes commit/build-tagged images on the `main` branch and release-tag builds; `main` also updates `latest`. Test reports and backend coverage reports are archived even when a stage fails.

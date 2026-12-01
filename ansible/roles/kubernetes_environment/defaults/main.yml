@@ -1,0 +1,13 @@
+---
+kubernetes_cli_version: v1.36.1
+minikube_version: v1.39.0
+kubernetes_architectures:
+  x86_64: amd64
+  aarch64: arm64
+kubernetes_cli_directory: /usr/local/bin
+kubernetes_prerequisite_packages:
+  - ca-certificates
+  - conntrack
+  - curl
+  - iptables
+  - socat

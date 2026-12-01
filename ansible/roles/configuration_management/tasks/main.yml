@@ -1,0 +1,26 @@
+---
+- name: Require an explicitly managed Docker Engine
+  ansible.builtin.assert:
+    that:
+      - docker_engine_managed | bool
+    fail_msg: >-
+      This role edits /etc/docker/daemon.json and restarts Docker Engine.
+      Do not enable it for a Docker Desktop-managed WSL daemon.
+
+- name: Ensure Docker configuration directory exists
+  ansible.builtin.file:
+    path: /etc/docker
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Manage Docker daemon configuration
+  ansible.builtin.template:
+    src: daemon.json.j2
+    dest: /etc/docker/daemon.json
+    owner: root
+    group: root
+    mode: "0644"
+    validate: "dockerd --validate --config-file %s"
+  notify: Restart Docker Engine

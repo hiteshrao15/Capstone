@@ -1,0 +1,7 @@
+project_name = "task-management"
+environment  = "demo"
+
+# Optional. Docker's default endpoint is used when this is null.
+# Windows Docker Desktop: "npipe:////./pipe/docker_engine"
+# Linux or WSL2: "unix:///var/run/docker.sock"
+docker_host = null

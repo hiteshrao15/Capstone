@@ -11,6 +11,12 @@ build/
 terraform.tfstate
 terraform.tfstate.backup
 *.log
+*.tfvars
+*.tfplan
+ansible/vault.yml
+ansible/.vault-password
+monitoring/.env
+!monitoring/.env.example
 # Environment and local secrets
 .env
 .env.*

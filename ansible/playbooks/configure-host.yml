@@ -1,0 +1,14 @@
+---
+- name: Verify Docker Desktop environment
+  hosts: docker_hosts
+  connection: local
+  gather_facts: false
+
+  tasks:
+    - name: Check Docker availability
+      ansible.builtin.command: docker info
+      changed_when: false
+
+    - name: Display Docker status
+      ansible.builtin.debug:
+        msg: "Docker Desktop is available. No Docker daemon changes required."

@@ -62,3 +62,15 @@ def test_health_checks_database_and_metrics_endpoint_is_available(client):
     assert health.json() == {"status": "ok", "database": "connected"}
     assert metrics.status_code == 200
     assert "http_requests_total" in metrics.text
+
+
+def test_metrics_record_unmatched_status_without_unbounded_path_labels(client):
+    missing_path = "/missing/unique-task-path"
+
+    response = client.get(missing_path)
+    metrics = client.get("/metrics").text
+
+    assert response.status_code == 404
+    assert 'http_requests_total{method="GET",path="unmatched",status="404"}' in metrics
+    assert f'path="{missing_path}"' not in metrics
+    assert 'http_request_duration_seconds_count{method="GET",path="unmatched"}' in metrics

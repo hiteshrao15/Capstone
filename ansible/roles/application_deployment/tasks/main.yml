@@ -1,0 +1,90 @@
+---
+- name: Validate deployment color and credentials
+  ansible.builtin.assert:
+    that:
+      - kubernetes_overlay in ["blue", "green"]
+      - application_database_password is defined
+      - application_database_password | length >= 32
+      - application_jwt_secret is defined
+      - application_jwt_secret | length >= 32
+    fail_msg: >-
+      Choose a blue/green overlay and supply database/JWT secrets using an
+      Ansible Vault file. Credentials must each be at least 32 characters.
+  no_log: true
+
+- name: Check that the selected Kubernetes context is active
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - config
+      - current-context
+  register: current_kubernetes_context
+  changed_when: false
+  failed_when: >-
+    current_kubernetes_context.rc != 0 or
+    current_kubernetes_context.stdout | trim != kubernetes_context
+
+- name: Ensure the application namespace exists
+  kubernetes.core.k8s:
+    state: present
+    src: "{{ playbook_dir }}/../../kubernetes/base/namespace.yaml"
+    context: "{{ kubernetes_context }}"
+
+- name: Create or update application credentials
+  kubernetes.core.k8s:
+    state: present
+    context: "{{ kubernetes_context }}"
+    definition:
+      apiVersion: v1
+      kind: Secret
+      metadata:
+        name: task-management-secrets
+        namespace: "{{ kubernetes_namespace }}"
+      type: Opaque
+      stringData:
+        POSTGRES_DB: "{{ application_database_name }}"
+        POSTGRES_USER: "{{ application_database_user }}"
+        POSTGRES_PASSWORD: "{{ application_database_password }}"
+        SECRET_KEY: "{{ application_jwt_secret }}"
+  no_log: true
+
+- name: Load application images into the selected Minikube profile
+  ansible.builtin.command:
+    argv:
+      - minikube
+      - --profile
+      - "{{ minikube_profile }}"
+      - image
+      - load
+      - "{{ item }}"
+  loop: "{{ application_images }}"
+  when: minikube_load_images | bool
+  changed_when: false
+
+- name: Apply the selected Kustomize overlay
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - apply
+      - -k
+      - "{{ playbook_dir }}/../../kubernetes/overlays/{{ kubernetes_overlay }}"
+  register: kustomize_apply
+  changed_when: "' created' in kustomize_apply.stdout or ' configured' in kustomize_apply.stdout"
+
+- name: Wait for PostgreSQL and application rollouts
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - -n
+      - "{{ kubernetes_namespace }}"
+      - rollout
+      - status
+      - "{{ item }}"
+      - "--timeout={{ kubernetes_rollout_timeout }}"
+  loop:
+    - statefulset/postgres
+    - deployment/backend-blue
+    - deployment/backend-green
+    - deployment/frontend-blue
+    - deployment/frontend-green
+  changed_when: false

@@ -1,0 +1,6 @@
+---
+- name: Deploy Task Management System to Kubernetes
+  hosts: kubernetes_hosts
+  gather_facts: true
+  roles:
+    - application_deployment
