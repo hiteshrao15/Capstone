@@ -19,16 +19,32 @@ A full-stack task management application with a React + Vite frontend, FastAPI R
 
 ## Configure PostgreSQL
 
-Create a database and user (or use an existing PostgreSQL instance):
+### Run the complete stack with Docker Compose
 
-```sql
-CREATE USER taskapp WITH PASSWORD 'choose-a-local-password';
-CREATE DATABASE taskapp OWNER taskapp;
+Copy `.env.example` to `.env`, then replace `POSTGRES_PASSWORD` and `SECRET_KEY` with independent, strong, URL-safe random values. For example, generate values with Python:
+
+```powershell
+python -c "import secrets; print(secrets.token_hex(32))"
 ```
 
-Copy `backend/.env.example` to `backend/.env` and set `DATABASE_URL`, `SECRET_KEY`, and `CORS_ORIGINS` for your environment. Generate a strong signing key rather than reusing the example placeholder. Keep `.env` files private; they are ignored by Git.
+Run the app:
 
-The root `.env.example` lists the backend and frontend variables together. The frontend template can be copied to `frontend/.env.local`; update `VITE_API_URL` if the API is hosted somewhere other than `http://localhost:8000/api`.
+```powershell
+Copy-Item .env.example .env
+# Edit .env and replace the password and signing-key placeholders.
+docker compose up --build -d
+docker compose ps
+```
+
+Open `http://localhost:5173`. The frontend proxies API requests through `/api`; the backend is also available at `http://localhost:8000` and Swagger at `http://localhost:8000/docs`. PostgreSQL is reachable only from the internal Compose network. Its data is kept in the named `postgres_data` volume; `docker compose down` preserves it, while `docker compose down -v` deletes it.
+
+The Compose file requires `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `SECRET_KEY` from `.env`. Credentials and signing secrets are never included in the Compose file or images. `.env` is ignored by Git.
+
+The backend and frontend containers run as non-root users. Compose health checks gate backend startup on PostgreSQL readiness and frontend startup on backend readiness. The container stack was verified with `docker compose up --build -d`: all three services became healthy, the browser-facing API proxy completed an auth/task CRUD flow, and a registered account remained available after restarting PostgreSQL.
+
+### Run services directly on the host
+
+For local development without Compose, create a PostgreSQL user/database with a unique password. Copy `backend/.env.example` to `backend/.env` and set `DATABASE_URL`, `SECRET_KEY`, and `CORS_ORIGINS`. Copy `frontend/.env.example` to `frontend/.env.local`; its `VITE_API_URL` defaults to `http://localhost:8000/api`.
 
 ## Start the backend
 
@@ -66,7 +82,7 @@ Backend tests include SQLite-backed API tests and a disposable PostgreSQL integr
 ```powershell
 cd backend
 .\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 

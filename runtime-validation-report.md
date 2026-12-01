@@ -11,6 +11,7 @@
 | Frontend browser tests | PASS | 0 | 4 Playwright tests passed |
 | Frontend production build | PASS | 0 | Vite production build completed |
 | Frontend dependency audit | PASS | 0 | 0 vulnerabilities |
+| Docker Compose stack | PASS | 0 | Configuration validated; all three services healthy; proxied auth/task CRUD passed |
 
 **Overall: PASS**
 
@@ -65,6 +66,12 @@ Command: `npm audit`
 
 Result: **0 vulnerabilities; exit code 0.**
 
+### Docker Compose
+
+Commands: `docker compose config --quiet` and `docker compose up --build -d`
+
+Result: **passed; exit code 0.** PostgreSQL, backend, and frontend all reported healthy. Through the frontend proxy, `/health`, `/docs`, and `/metrics` responded successfully; registration, login, and task create/read/update/delete also passed. PostgreSQL data persistence was verified across a database-container restart.
+
 ## Verdict
 
 ```yaml
@@ -77,5 +84,6 @@ environment:
 startup: PASS — Playwright started API and Vite; /health readiness check passed
 integration: PASS — exit_code: 0, passed: 10, failed: 0, skipped: 0; 93.52% coverage
 e2e: PASS — exit_code: 0, passed: 4, failed: 0; auth, task CRUD, search, filters
-overall: PASS — backend, PostgreSQL integration, browser E2E, build, and dependency audit passed
+docker-compose: PASS — exit_code: 0; all services healthy; proxied API flow and PostgreSQL persistence verified
+overall: PASS — backend, PostgreSQL integration, browser E2E, frontend build, dependency audit, and Docker Compose passed
 ```
