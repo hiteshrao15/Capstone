@@ -1,0 +1,40 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+dist/
+build/
+.terraform/
+terraform.tfstate
+terraform.tfstate.backup
+*.log
+# Environment and local secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.db
+.coverage
+coverage.xml
+backend/coverage_html/
+
+# Node
+node_modules/
+frontend/dist/
+frontend/playwright-report/
+frontend/test-results/
+
+# Editor and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
